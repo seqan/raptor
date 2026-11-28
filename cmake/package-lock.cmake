@@ -40,7 +40,7 @@ CPMDeclarePackage (seqan3
                    OPTIONS "INSTALL_SEQAN3 OFF" "CMAKE_MESSAGE_LOG_LEVEL WARNING"
 )
 # chopper
-set (RAPTOR_CHOPPER_VERSION c05597333fa93fcd9c89724dfed0b79cb0a6817a CACHE STRING "")
+set (RAPTOR_CHOPPER_VERSION 290f1d2e37095128eef9f65440c31172c6f1cfa3 CACHE STRING "")
 CPMDeclarePackage (chopper
                    NAME chopper
                    GIT_TAG ${RAPTOR_CHOPPER_VERSION} # main
