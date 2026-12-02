@@ -8,17 +8,20 @@
 #include <fstream>
 #include <random>
 #include <set>
+#include <sstream>
 #include <string>
 #include <tuple>
 #include <vector>
 
 #include <seqan3/test/tmp_directory.hpp>
 
+#include <chopper/configuration.hpp>
+
 #include <raptor/test/cli_test.hpp>
 
 struct search_partitioned_hibf :
     public raptor_base,
-    public testing::WithParamInterface<std::tuple<size_t, size_t, std::string>>
+    public testing::WithParamInterface<std::tuple<size_t, size_t, chopper::partitioning_scheme>>
 {
     /*!\brief The length of each generated user bin.
      * \details
@@ -184,7 +187,7 @@ struct search_partitioned_hibf :
     void build_partitioned_index(std::filesystem::path const & input_filename,
                                  std::filesystem::path const & index_filename,
                                  size_t const parts,
-                                 std::string const & approach)
+                                 chopper::partitioning_scheme const approach)
     {
         std::filesystem::path const layout_filename = test_directory.path() / "raptor_cli_test.layout";
 
@@ -343,7 +346,8 @@ TEST_F(search_partitioned_hibf, timings)
     write_user_bins(input_filename, user_bins);
     write_queries(query_filename, queries.zero_errors);
 
-    ASSERT_NO_FATAL_FAILURE(build_partitioned_index(input_filename, index_filename, 4u, "blocked"));
+    ASSERT_NO_FATAL_FAILURE(
+        build_partitioned_index(input_filename, index_filename, 4u, chopper::partitioning_scheme::blocked));
 
     cli_test_result const result = execute_app("raptor",
                                                "search",
@@ -372,15 +376,21 @@ TEST_F(search_partitioned_hibf, timings)
     EXPECT_EQ(search.queries.size(), user_bins.size());
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    search_partitioned_hibf_suite,
-    search_partitioned_hibf,
-    testing::Combine(testing::Values(2, 4, 8),
-                     testing::Values(0, 1),
-                     testing::Values("blocked", "sorted", "folded", "weighted_fold", "similarity")),
-    [](testing::TestParamInfo<search_partitioned_hibf::ParamType> const & info)
-    {
-        std::string name = std::to_string(std::get<0>(info.param)) + "_parts" + std::to_string(std::get<1>(info.param))
-                         + "_error" + std::get<2>(info.param) + "_approach";
-        return name;
-    });
+// The values have exactly the types of search_partitioned_hibf::ParamType, and none is a std::string: GCC 14 on macOS
+// crashed (internal compiler error) when instantiating testing::Combine with a std::string parameter.
+INSTANTIATE_TEST_SUITE_P(search_partitioned_hibf_suite,
+                         search_partitioned_hibf,
+                         testing::Combine(testing::Values(2uz, 4uz, 8uz),
+                                          testing::Values(0uz, 1uz),
+                                          testing::Values(chopper::partitioning_scheme::blocked,
+                                                          chopper::partitioning_scheme::sorted,
+                                                          chopper::partitioning_scheme::folded,
+                                                          chopper::partitioning_scheme::weighted_fold,
+                                                          chopper::partitioning_scheme::similarity)),
+                         [](testing::TestParamInfo<search_partitioned_hibf::ParamType> const & info)
+                         {
+                             std::ostringstream name{};
+                             name << std::get<0>(info.param) << "_parts" << std::get<1>(info.param) << "_error"
+                                  << std::get<2>(info.param) << "_approach";
+                             return name.str();
+                         });
