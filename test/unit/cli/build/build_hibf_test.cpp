@@ -2,7 +2,13 @@
 // SPDX-FileCopyrightText: 2016-2024 Knut Reinert & MPI für molekulare Genetik
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
 #include <raptor/test/cli_test.hpp>
+#include <raptor/test/partitioned_layout.hpp>
 
 struct build_hibf : public raptor_base, public testing::WithParamInterface<std::tuple<size_t, size_t, bool>>
 {};
@@ -109,4 +115,30 @@ TEST_F(build_hibf, verbose)
     RAPTOR_ASSERT_ZERO_EXIT(result);
 
     compare_index<raptor::index_structure::hibf>(ibf_path(32, 19, is_hibf::yes), "raptor.index");
+}
+
+// The first partition has merged user bins, the second has none. The timers combine all partitions: Without that,
+// only the timers of the last partition were reported, and the merge timer had no time interval to average.
+TEST_F(build_hibf, partitioned_timings)
+{
+    raptor::test::write_partitioned_layout("partitioned.layout", {data("128bins.layout"), data("test.layout")});
+
+    cli_test_result const result = execute_app("raptor",
+                                               "build",
+                                               "--threads 1",
+                                               "--output raptor.index",
+                                               "--timing-output raptor.time",
+                                               "--input partitioned.layout");
+    EXPECT_EQ(result.out, std::string{});
+    EXPECT_TRUE(result.err.starts_with("============= Timings =============")) << result.err;
+    EXPECT_EQ(result.err.find("nan"), std::string::npos) << result.err;
+    RAPTOR_ASSERT_ZERO_EXIT(result);
+
+    EXPECT_TRUE(std::filesystem::exists("raptor.index_0"));
+    EXPECT_TRUE(std::filesystem::exists("raptor.index_1"));
+
+    std::ifstream timing_file{"raptor.time"};
+    std::string const timings{std::istreambuf_iterator<char>{timing_file}, std::istreambuf_iterator<char>{}};
+    EXPECT_TRUE(timings.starts_with("peak_memory_usage_in_kibibytes\t")) << timings;
+    EXPECT_EQ(timings.find("nan"), std::string::npos) << timings;
 }

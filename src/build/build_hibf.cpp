@@ -54,10 +54,11 @@ void build_hibf(build_arguments const & arguments)
         // construct HIBF
         seqan::hibf::hierarchical_interleaved_bloom_filter hibf{config.hibf_config, layout};
 
-        arguments.index_allocation_timer = std::move(hibf.index_allocation_timer);
-        arguments.user_bin_io_timer = std::move(hibf.user_bin_io_timer);
-        arguments.merge_kmers_timer = std::move(hibf.merge_kmers_timer);
-        arguments.fill_ibf_timer = std::move(hibf.fill_ibf_timer);
+        // Each partition is a separate HIBF. Combine the time intervals of all partitions.
+        arguments.index_allocation_timer.merge(hibf.index_allocation_timer);
+        arguments.user_bin_io_timer.merge(hibf.user_bin_io_timer);
+        arguments.merge_kmers_timer.merge(hibf.merge_kmers_timer);
+        arguments.fill_ibf_timer.merge(hibf.fill_ibf_timer);
 
         arguments.index_allocation_timer.start();
         raptor_index<index_structure::hibf> index{window{arguments.window_size},
