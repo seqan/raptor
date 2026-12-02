@@ -330,6 +330,48 @@ TEST_P(search_partitioned_hibf, no_hits)
         EXPECT_TRUE(result.hits[i].empty()) << "Query: " << result.queries[i] << "is not empty";
 }
 
+// Without `--quiet`, and with `--timing-output`, the timings are reported. The parallel search must have been timed:
+// `cpu_time_t::cpu_usage_in_percent` asserts a positive elapsed time.
+TEST_F(search_partitioned_hibf, timings)
+{
+    std::filesystem::path const input_filename = test_directory.path() / "raptor_cli_test.txt";
+    std::filesystem::path const query_filename = test_directory.path() / "query.fa";
+    std::filesystem::path const index_filename = test_directory.path() / "raptor.index";
+    std::filesystem::path const search_filename = test_directory.path() / "search.out";
+    std::filesystem::path const timing_filename = test_directory.path() / "search.time";
+
+    write_user_bins(input_filename, user_bins);
+    write_queries(query_filename, queries.zero_errors);
+
+    ASSERT_NO_FATAL_FAILURE(build_partitioned_index(input_filename, index_filename, 4u, "blocked"));
+
+    cli_test_result const result = execute_app("raptor",
+                                               "search",
+                                               "--output",
+                                               search_filename,
+                                               "--error 0",
+                                               "--index",
+                                               index_filename,
+                                               "--timing-output",
+                                               timing_filename,
+                                               "--query",
+                                               query_filename);
+    EXPECT_EQ(result.out, std::string{});
+    EXPECT_TRUE(result.err.starts_with("============= Timings =============\n")) << result.err;
+    RAPTOR_ASSERT_ZERO_EXIT(result);
+
+    std::ifstream timing_file{timing_filename};
+    std::string line{};
+    ASSERT_TRUE(std::getline(timing_file, line));
+    EXPECT_TRUE(line.starts_with("peak_memory_usage_in_kibibytes\t")) << line;
+    EXPECT_TRUE(std::getline(timing_file, line));
+    EXPECT_FALSE(std::getline(timing_file, line)) << "Unexpected line: " << line;
+
+    search_result const search = parse_search_result(search_filename);
+    EXPECT_EQ(search.user_bins.size(), user_bins.size());
+    EXPECT_EQ(search.queries.size(), user_bins.size());
+}
+
 INSTANTIATE_TEST_SUITE_P(
     search_partitioned_hibf_suite,
     search_partitioned_hibf,

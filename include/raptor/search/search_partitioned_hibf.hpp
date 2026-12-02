@@ -127,7 +127,9 @@ void search_partitioned_hibf(search_arguments const & arguments, index_t && inde
         assert(arguments.parts > 0);
         for (int part = 0; part < arguments.parts - 1; ++part)
         {
+            arguments.parallel_search_timer.start();
             do_parallel(worker, records.size(), arguments.threads, false /*do not write results*/);
+            arguments.parallel_search_timer.stop();
             load_index(index, arguments, part + 1);
             if (first_chunk)
             {
@@ -143,7 +145,9 @@ void search_partitioned_hibf(search_arguments const & arguments, index_t && inde
             arguments_copy.bin_path = bin_paths;
             synced_out.write_header(arguments_copy, index.ibf().ibf_vector[0].hash_function_count());
         }
+        arguments.parallel_search_timer.start();
         do_parallel(worker, records.size(), arguments.threads, true /*write results*/);
+        arguments.parallel_search_timer.stop();
 
         first_chunk = false;
         bin_path_index_offset = 0;
