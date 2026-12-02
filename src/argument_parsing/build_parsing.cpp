@@ -7,6 +7,8 @@
  * \author Enrico Seiler <enrico.seiler AT fu-berlin.de>
  */
 
+#include <limits>
+
 #include <cereal/archives/json.hpp>
 
 #include <yaml-cpp/yaml.h>
@@ -69,6 +71,18 @@ inline void parse_chopper_config(sharg::parser & parser, build_arguments & argum
         arguments.window_size = config.window_size;
 
     validate_shape(parser, arguments);
+
+    // The index stores the number of partitions as uint8_t. Larger values would wrap around, e.g., 257 to 1, which
+    // would silently build only the first partition.
+    if (config.number_of_partitions == 0u || config.number_of_partitions > std::numeric_limits<uint8_t>::max())
+    {
+        throw sharg::parser_error{sharg::detail::to_string("The number of partitions in the layout file must be "
+                                                           "between 1 and ",
+                                                           size_t{std::numeric_limits<uint8_t>::max()},
+                                                           ", but is ",
+                                                           config.number_of_partitions,
+                                                           '.')};
+    }
 
     arguments.parts = config.number_of_partitions; // update number of partitions for the HIBF
 }
