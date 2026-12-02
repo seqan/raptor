@@ -301,6 +301,18 @@ TEST_F(argparse_build, partitioned_layout_too_many_partitions)
     }
 }
 
+TEST_F(argparse_build, partitioned_layout_missing_user_bin)
+{
+    // A missing user bin in a later partition must be reported before the first partition is built.
+    write_partitioned_layout("partitioned.layout", 2u, 1u);
+    cli_test_result const result =
+        execute_app("raptor", "build", "--output index.raptor", "--quiet", "--input", "partitioned.layout");
+    EXPECT_EQ(result.out, std::string{});
+    EXPECT_EQ(result.err, std::string{"[Error] The file "} + data("missing.fa").string() + " does not exist.\n");
+    EXPECT_FALSE(std::filesystem::exists("index.raptor_0"));
+    RAPTOR_ASSERT_FAIL_EXIT(result);
+}
+
 TEST_F(argparse_build, minimiser_and_shape)
 {
     cli_test_result const result =
