@@ -69,7 +69,7 @@ void build_hibf(build_arguments const & arguments)
                                                   std::move(hibf)};
         arguments.index_allocation_timer.stop();
 
-        // Inc ase of partitioned HIBF, replace out_path by appending `_[part]` for each index partition.
+        // In case of a partitioned HIBF, replace out_path by appending `_[part]` for each index partition.
         arguments.store_index_timer.start();
         std::string const opath = (arguments.parts > 1) ? output_path + "_" + std::to_string(part) : output_path;
         store_index(opath, std::move(index));

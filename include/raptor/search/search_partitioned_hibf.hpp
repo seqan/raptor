@@ -50,7 +50,6 @@ void search_partitioned_hibf(search_arguments const & arguments, index_t && inde
 
         auto agent = index.ibf().membership_agent();
 
-        std::string result_string{};
         std::vector<uint64_t> minimiser;
 
         auto hash_adaptor = seqan3::views::minimiser_hash(arguments.shape,
@@ -92,7 +91,7 @@ void search_partitioned_hibf(search_arguments const & arguments, index_t && inde
                     result_string += '\n';
 
                 synced_out.write(result_string);
-                result_string.clear(); // free memory
+                result_string.clear(); // Keeps the capacity for the next chunk.
             }
             local_generate_results_timer.stop();
         }
