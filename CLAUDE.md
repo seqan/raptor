@@ -6,7 +6,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # CLAUDE.md
 
-Guidance for Claude Code when working in this repository. Assume no other instructions exist.
+Guidance for Claude Code when working in this repository. It is self-contained, so it also applies without
+user-level instructions.
 
 ## Working style
 
@@ -69,16 +70,17 @@ doc/usage/NN_<name>/   user documentation, one index.md per page
 
 ## Build and test
 
-C++23, CMake ≥ 3.25, GCC or Clang, Linux and macOS. `CMAKE_BUILD_TYPE` defaults to `Release`; prefer `Debug`
-when working on correctness so the asserts are live.
+C++23, CMake ≥ 3.25, GCC or Clang, Linux and macOS. `CMAKE_BUILD_TYPE` defaults to `Release`. Work in
+`RelWithDebInfo` with live asserts: CMake's default flags for that build type add `-DNDEBUG`, so override them with
+`-DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g"`.
 
 ```bash
 # Binary only.
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g"
 cmake --build build -j        # -> build/bin/raptor
 
-# Unit and CLI tests (this is what CI runs).
-cmake -S test/unit -B build_test -DCMAKE_BUILD_TYPE=Debug
+# Unit and CLI tests (the suite CI runs, there in Release).
+cmake -S test/unit -B build_test -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g"
 cmake --build build_test -j
 ctest --test-dir build_test -j --output-on-failure
 
@@ -100,7 +102,7 @@ reporting completion.
 ## Conventions
 
 * **Formatting.** `clang-format` with the repository `.clang-format`; the config names `clang-format-18`, and
-  versions 18–20 agree in practice. Run it on every changed `.cpp`/`.hpp` and verify with
+  versions 18–23 produce identical output on the current tree. Run it on every changed `.cpp`/`.hpp` and verify with
   `clang-format-18 --dry-run -Werror <file>`. Do not run it on CMake files.
 * **Licensing.** Every file starts with the two `SPDX-FileCopyrightText` lines and an `SPDX-License-Identifier`:
   `BSD-3-Clause` for code and `CMakeLists.txt`, `CC-BY-4.0` for documentation, `CC0-1.0` for tooling config
@@ -114,7 +116,6 @@ reporting completion.
   `//!\brief`-documented members; `uz`/`u` literal suffixes. Match the surrounding file.
 * **Includes** are grouped and separated by a blank line: standard library, then external (`cereal/`, `sharg/`,
   `seqan3/`, `hibf/`), then `raptor/`, then local `"..."` headers; alphabetical within a group.
-* Reference code as `path/to/file.cpp:42` — it is clickable in the user's IDE.
 
 ## Index format and test fixtures
 
@@ -172,9 +173,9 @@ That workload exercises partial rebuilds, full rebuilds and subtree retirement; 
 
 ## Known issues
 
-* `raptor build` aborts on `hibf/misc/timer.hpp:277`, `assert(count.load() > 0u)` in
-  `concurrent_timer::avg_in_seconds()`, when printing statistics for a timer that never ran (Debug builds,
-  reproducible with 8 user bins at `--tmax 256`). `--quiet` avoids it. The index is written before the abort.
+* `raptor build` aborts on `assert(count.load() > 0u)` in `concurrent_timer::avg_in_seconds()` (`hibf/misc/timer.hpp`)
+  when printing statistics for a timer that never ran (builds with live asserts; e.g. 8 user bins at `--tmax 256`, a
+  layout without merged user bins). `--quiet` avoids it. The index is written before the abort.
 * `find_insert_location`'s final `return std::nullopt` assumes a layout sizes the top-level IBF such that growing
   it exceeds `tmax`. That holds for every layout `raptor layout` produces but is not guaranteed in general; the
   assert documents it.
