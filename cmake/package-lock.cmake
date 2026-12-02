@@ -8,7 +8,7 @@
 # cmake-format: off
 
 # hibf
-set (RAPTOR_HIBF_VERSION 6495def6ce6d1aeb717208130b416128ecea7688 CACHE STRING "")
+set (RAPTOR_HIBF_VERSION 509a8927fe382f21cdb5e37d4fc8da743ae583da CACHE STRING "")
 CPMDeclarePackage (hibf
                    NAME hibf
                    GIT_TAG ${RAPTOR_HIBF_VERSION} # main
@@ -40,7 +40,7 @@ CPMDeclarePackage (seqan3
                    OPTIONS "INSTALL_SEQAN3 OFF" "CMAKE_MESSAGE_LOG_LEVEL WARNING"
 )
 # chopper
-set (RAPTOR_CHOPPER_VERSION 290f1d2e37095128eef9f65440c31172c6f1cfa3 CACHE STRING "")
+set (RAPTOR_CHOPPER_VERSION 80ddba2a7fb4fdf4b62384b78b80a356b31f4208 CACHE STRING "")
 CPMDeclarePackage (chopper
                    NAME chopper
                    GIT_TAG ${RAPTOR_CHOPPER_VERSION} # main

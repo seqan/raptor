@@ -7,7 +7,14 @@
  * \author Enrico Seiler <enrico.seiler AT fu-berlin.de>
  */
 
+#include <algorithm>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
 #include <chopper/layout/input.hpp>
+#include <chopper/prefixes.hpp>
 
 #include <raptor/argument_parsing/parse_bin_path.hpp>
 #include <raptor/argument_parsing/validators.hpp>
@@ -27,6 +34,21 @@ void parse_bin_path(std::filesystem::path const & bin_file,
     if (is_hibf)
     {
         bin_path = chopper::layout::read_filenames_from(istrm);
+
+        // A partitioned layout lists the user bins of each partition; `bin_path` holds those of the first one.
+        // Validate the user bins of all partitions, such that an invalid one is reported before any partition is built.
+        std::vector<std::vector<std::string>> all_bin_paths{bin_path};
+        std::string line{};
+        for (std::streampos line_start = istrm.tellg(); std::getline(istrm, line); line_start = istrm.tellg())
+        {
+            if (line != chopper::prefix::meta_chopper_user_bins_start)
+                continue;
+
+            istrm.seekg(line_start); // read_filenames_from expects to read the start line itself.
+            std::ranges::move(chopper::layout::read_filenames_from(istrm), std::back_inserter(all_bin_paths));
+        }
+
+        bin_validator{}(all_bin_paths);
     }
     else
     {
@@ -48,9 +70,9 @@ void parse_bin_path(std::filesystem::path const & bin_file,
                 bin_path.emplace_back(std::move(tmp));
             }
         }
-    }
 
-    bin_validator{}(bin_path);
+        bin_validator{}(bin_path);
+    }
 }
 
 } // namespace detail

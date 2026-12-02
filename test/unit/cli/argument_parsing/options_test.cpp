@@ -2,13 +2,30 @@
 // SPDX-FileCopyrightText: 2016-2026 Knut Reinert & MPI für molekulare Genetik
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <filesystem>
+#include <limits>
+#include <string>
+#include <vector>
+
 #include <chopper/prefixes.hpp>
 
 #include <raptor/test/cli_test.hpp>
+#include <raptor/test/partitioned_layout.hpp>
 #include <raptor/test/tmp_test_file.hpp>
 
 struct argparse_build : public raptor_base
-{};
+{
+    /*!\brief Writes a partitioned layout with `number_of_partitions` copies of `test.layout` to `filename`.
+     * \details The user bins of partition `missing_partition` are replaced by a file that does not exist.
+     */
+    static void write_partitioned_layout(std::filesystem::path const & filename,
+                                         size_t const number_of_partitions,
+                                         size_t const missing_partition = std::numeric_limits<size_t>::max())
+    {
+        std::vector<std::filesystem::path> const partitions(number_of_partitions, data("test.layout"));
+        raptor::test::write_partitioned_layout(filename, partitions, missing_partition);
+    }
+};
 struct argparse_main : public raptor_base
 {};
 struct argparse_search : public raptor_base
@@ -260,7 +277,39 @@ TEST_F(argparse_build, partitioned_parts)
     cli_test_result const result =
         execute_app("raptor", "build", "--parts 4", "--output index.raptor", "--input", data("three_levels.layout"));
     EXPECT_EQ(result.out, std::string{});
-    EXPECT_EQ(result.err, std::string{"[Error] The HIBF cannot yet be partitioned.\n"});
+    EXPECT_EQ(
+        result.err,
+        std::string{"[Error] The HIBF cannot yet be partitioned when building. Please set parts when layouting.\n"});
+    RAPTOR_ASSERT_FAIL_EXIT(result);
+}
+
+TEST_F(argparse_build, partitioned_layout_too_many_partitions)
+{
+    // The number of partitions is stored as uint8_t: 256 would become 0, and 257 would become 1.
+    for (size_t const number_of_partitions : {256u, 257u})
+    {
+        write_partitioned_layout("partitioned.layout", number_of_partitions);
+        cli_test_result const result =
+            execute_app("raptor", "build", "--output index.raptor", "--quiet", "--input", "partitioned.layout");
+        EXPECT_EQ(result.out, std::string{});
+        EXPECT_EQ(result.err,
+                  std::string{"[Error] The number of partitions in the layout file must be between 1 and 255, but is "}
+                      + std::to_string(number_of_partitions) + ".\n");
+        EXPECT_FALSE(std::filesystem::exists("index.raptor"));
+        EXPECT_FALSE(std::filesystem::exists("index.raptor_0"));
+        RAPTOR_ASSERT_FAIL_EXIT(result);
+    }
+}
+
+TEST_F(argparse_build, partitioned_layout_missing_user_bin)
+{
+    // A missing user bin in a later partition must be reported before the first partition is built.
+    write_partitioned_layout("partitioned.layout", 2u, 1u);
+    cli_test_result const result =
+        execute_app("raptor", "build", "--output index.raptor", "--quiet", "--input", "partitioned.layout");
+    EXPECT_EQ(result.out, std::string{});
+    EXPECT_EQ(result.err, std::string{"[Error] The file "} + data("missing.fa").string() + " does not exist.\n");
+    EXPECT_FALSE(std::filesystem::exists("index.raptor_0"));
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 

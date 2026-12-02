@@ -66,6 +66,43 @@ TEST_F(update_options, delete_missing_delete)
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 
+// A partitioned index is given without the suffix `_<part>`, or as one of its partitions.
+TEST_F(update_options, partitioned_index)
+{
+    ASSERT_NO_FATAL_FAILURE(build_index(write_bin_file("bins.txt", bins(4u)), "raptor.index", 64u, "0.1", 2u));
+    ASSERT_TRUE(std::filesystem::exists("raptor.index_0"));
+    ASSERT_TRUE(std::filesystem::exists("raptor.index_1"));
+
+    {
+        cli_test_result const result = execute_app("raptor",
+                                                   "update",
+                                                   "insert",
+                                                   "--index raptor.index",
+                                                   "--output out.index",
+                                                   "--insert",
+                                                   data("bin1.fa"));
+        EXPECT_EQ(result.out, std::string{});
+        EXPECT_EQ(result.err,
+                  std::string{"[Error] Validation failed for option --index: Updating a partitioned index is not "
+                              "supported yet.\n"});
+        RAPTOR_ASSERT_FAIL_EXIT(result);
+    }
+
+    {
+        cli_test_result const result = execute_app("raptor",
+                                                   "update",
+                                                   "insert",
+                                                   "--index raptor.index_0",
+                                                   "--output out.index",
+                                                   "--insert",
+                                                   data("bin1.fa"));
+        EXPECT_EQ(result.out, std::string{});
+        EXPECT_EQ(result.err, std::string{"[Error] Updating a partitioned index is not supported yet.\n"});
+        EXPECT_FALSE(std::filesystem::exists("out.index"));
+        RAPTOR_ASSERT_FAIL_EXIT(result);
+    }
+}
+
 TEST_F(update_options, index_does_not_exist)
 {
     cli_test_result const result = execute_app("raptor",

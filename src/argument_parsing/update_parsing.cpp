@@ -7,6 +7,11 @@
  * \author Enrico Seiler <enrico.seiler AT fu-berlin.de>
  */
 
+#include <filesystem>
+
+#include <sharg/exceptions.hpp>
+#include <sharg/validators.hpp>
+
 #include <raptor/argument_parsing/parse_bin_path.hpp>
 #include <raptor/argument_parsing/update_parsing.hpp>
 #include <raptor/argument_parsing/validators.hpp>
@@ -15,6 +20,32 @@
 
 namespace raptor
 {
+
+/*!\brief Validates the path given to `--index`.
+ * \details
+ * A partitioned index consists of the files `<index>_0`, `<index>_1`, ..., and cannot be updated yet.
+ * Without this check, the validator would report that `<index>` does not exist.
+ */
+class update_index_validator : public sharg::input_file_validator
+{
+public:
+    using sharg::input_file_validator::operator();
+
+    update_index_validator() = default;
+    update_index_validator(update_index_validator const &) = default;
+    update_index_validator & operator=(update_index_validator const &) = default;
+    update_index_validator(update_index_validator &&) = default;
+    update_index_validator & operator=(update_index_validator &&) = default;
+    ~update_index_validator() override = default;
+
+    void operator()(std::filesystem::path const & file) const override
+    {
+        if (!std::filesystem::exists(file) && std::filesystem::exists(file.string() + "_0"))
+            throw sharg::validation_error{"Updating a partitioned index is not supported yet."};
+
+        sharg::input_file_validator::operator()(file);
+    }
+};
 
 void init_update_parser(sharg::parser & parser, update_arguments & arguments)
 {
@@ -26,7 +57,7 @@ void init_update_parser(sharg::parser & parser, update_arguments & arguments)
                                     .long_id = "index",
                                     .description = "Path to an index",
                                     .required = true,
-                                    .validator = sharg::input_file_validator{}});
+                                    .validator = update_index_validator{}});
     parser.add_option(arguments.out_path,
                       sharg::config{.short_id = '\0',
                                     .long_id = "output",
@@ -138,6 +169,10 @@ void update_parsing(sharg::parser & parser)
 
         if (!arguments.is_hibf)
             throw sharg::parser_error{"Only an HIBF can be updated."};
+
+        // E.g., `--index raptor.index_0`: A single partition of a partitioned index.
+        if (arguments.parts != 1u)
+            throw sharg::parser_error{"Updating a partitioned index is not supported yet."};
 
         // Insertion and deletion locate free technical bins via the occupancy. seqan::hibf only maintains the
         // occupancy if the layout reserved empty bins, i.e. if the empty bin fraction is greater than 0.
