@@ -98,7 +98,8 @@ struct update_test : public raptor_base
     void build_index(std::string const & bin_file,
                      std::string const & output,
                      size_t const tmax = 64u,
-                     std::string const & empty_bin_fraction = "0.1")
+                     std::string const & empty_bin_fraction = "0.1",
+                     size_t const number_of_partitions = 1u)
     {
         cli_test_result const layout = execute_app("raptor",
                                                    "layout",
@@ -112,6 +113,8 @@ struct update_test : public raptor_base
                                                    empty_bin_fraction,
                                                    "--tmax",
                                                    std::to_string(tmax),
+                                                   "--number-of-partitions",
+                                                   std::to_string(number_of_partitions),
                                                    "--input",
                                                    bin_file,
                                                    "--output",
