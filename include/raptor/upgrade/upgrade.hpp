@@ -14,6 +14,11 @@
 namespace raptor
 {
 
-void raptor_upgrade(upgrade_arguments & arguments);
+/*!\brief Converts an index created with Raptor 3.0 into the current index format.
+ * \details
+ * Reads `arguments.index_file` (all parts of a partitioned index) and writes the upgraded index to
+ * `arguments.output_file`. Throws if the index is not a Raptor 3.0 index or if an output file already exists.
+ */
+void raptor_upgrade(upgrade_arguments const & arguments);
 
 } // namespace raptor

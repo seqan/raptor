@@ -610,11 +610,39 @@ TEST_F(argparse_search, queries_unsupported_length)
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 
-TEST_F(argparse_upgrade, not_implemented)
+TEST_F(argparse_upgrade, no_options)
 {
     cli_test_result const result = execute_app("raptor", "upgrade");
+    std::string const expected{"Raptor-upgrade - Upgrades an index created with Raptor 3.0\n"
+                               "==========================================================\n"
+                               "    raptor upgrade --input <file> --output <file>\n"
+                               "    Try -h or --help for more information.\n"};
+    EXPECT_EQ(result.out, expected);
+    EXPECT_EQ(result.err, std::string{});
+    RAPTOR_ASSERT_ZERO_EXIT(result);
+}
+
+TEST_F(argparse_upgrade, input_missing)
+{
+    cli_test_result const result =
+        execute_app("raptor", "upgrade", "--input does_not_exist.index", "--output out.index");
     EXPECT_EQ(result.out, std::string{});
-    EXPECT_EQ(result.err, std::string{"[Error] Upgrade not yet implemented for Raptor 4.0.\n"});
+    EXPECT_EQ(result.err, std::string{"[Error] The file \"does_not_exist.index\" does not exist!\n"});
+    RAPTOR_ASSERT_FAIL_EXIT(result);
+}
+
+TEST_F(argparse_upgrade, ambiguous_index)
+{
+    {
+        std::ofstream monolithic_index{"raptor.index"};
+        std::ofstream partitioned_index{"raptor.index_0"};
+    }
+
+    cli_test_result const result = execute_app("raptor", "upgrade", "--input raptor.index", "--output out.index");
+    EXPECT_EQ(result.out, std::string{});
+    EXPECT_EQ(result.err,
+              std::string{"[Error] Ambiguous index. Both monolithic (raptor.index) and partitioned index "
+                          "(raptor.index_0) exist. Please rename the monolithic index.\n"});
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 

@@ -10,28 +10,20 @@
 #pragma once
 
 #include <filesystem>
-#include <vector>
-
-#include <seqan3/search/kmer_index/shape.hpp>
 
 namespace raptor
 {
 
 struct upgrade_arguments
 {
-    uint32_t window_size{};
-    seqan3::shape shape{};
-    bool compressed{};
-    bool input_is_minimiser{};
-    uint8_t parts{1u};
-    uint8_t threads{1u};
-    double fpr{std::numeric_limits<double>::quiet_NaN()};
-
-    std::filesystem::path bin_file{};
+    //!\brief The index to upgrade. For a partitioned index, the path without the `_<part>` suffix.
     std::filesystem::path index_file{};
+    //!\brief The upgraded index. For a partitioned index, the parts are written to `<output_file>_<part>`.
     std::filesystem::path output_file{};
 
-    std::vector<std::vector<std::string>> bin_path{};
+    // Determined by the parser, not set on the command line.
+    //!\brief Whether `index_file` names a partitioned index, i.e. `<index_file>_0` exists.
+    bool is_partitioned{false};
 };
 
 } // namespace raptor
