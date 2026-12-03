@@ -41,8 +41,6 @@ concept is_valid = is_ibf<index_t> || is_hibf<index_t>;
 
 } // namespace index_structure
 
-class index_upgrader;
-
 template <index_structure::is_valid data_t = index_structure::ibf>
 class raptor_index
 {
@@ -100,6 +98,23 @@ public:
         ibf_{std::move(ibf)},
         original_number_of_ibfs_{ibf_.ibf_vector.size()},
         was_resized_(ibf_.ibf_vector.size())
+    {}
+
+    //!\brief Wraps an existing IBF, e.g. one converted by `raptor migrate`.
+    explicit raptor_index(window const window_size,
+                          seqan3::shape const shape,
+                          uint8_t const parts,
+                          std::vector<std::vector<std::string>> const & bin_path,
+                          double const fpr,
+                          data_t && ibf)
+        requires index_structure::is_ibf<data_t>
+        :
+        window_size_{window_size.v},
+        shape_{shape},
+        parts_{parts},
+        bin_path_{bin_path},
+        fpr_{fpr},
+        ibf_{std::move(ibf)}
     {}
 
     explicit raptor_index(build_arguments const & arguments)
@@ -254,7 +269,7 @@ public:
         }
         else
         {
-            throw sharg::parser_error{"Unsupported index version. Check raptor upgrade."}; // GCOVR_EXCL_LINE
+            throw sharg::parser_error{"Unsupported index version. Check raptor migrate."}; // GCOVR_EXCL_LINE
         }
     }
 
@@ -297,7 +312,7 @@ public:
         }
         else
         {
-            throw sharg::parser_error{"Unsupported index version. Check raptor upgrade."}; // GCOVR_EXCL_LINE
+            throw sharg::parser_error{"Unsupported index version. Check raptor migrate."}; // GCOVR_EXCL_LINE
         }
     }
     //!\endcond

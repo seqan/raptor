@@ -3,17 +3,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 /*!\file
- * \brief Provides raptor::raptor_upgrade.
+ * \brief Provides raptor::migrate_parsing.
  * \author Enrico Seiler <enrico.seiler AT fu-berlin.de>
  */
 
 #pragma once
 
-#include <raptor/argument_parsing/upgrade_arguments.hpp>
+#include <sharg/parser.hpp>
 
 namespace raptor
 {
 
-void raptor_upgrade(upgrade_arguments & arguments);
+void migrate_parsing(sharg::parser & parser);
 
 } // namespace raptor

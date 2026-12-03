@@ -30,4 +30,5 @@ SPDX-License-Identifier: CC-BY-4.0
   <li>\ref usage_search_fpga</li>
   <li>\ref usage_update</li>
   <li>\ref usage_inspect</li>
+  <li>\ref usage_migrate</li>
 </ul>
