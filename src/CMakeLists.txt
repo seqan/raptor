@@ -54,7 +54,7 @@ target_link_libraries ("raptor_lib"
                                  "raptor::prepare"
                                  "raptor::search"
                                  "raptor::threshold"
-                                 "raptor::upgrade"
+                                 "raptor::migrate"
                                  "raptor::layout"
                                  "raptor::update"
 )
@@ -79,5 +79,5 @@ add_subdirectory (layout)
 add_subdirectory (search)
 add_subdirectory (prepare)
 add_subdirectory (threshold)
-add_subdirectory (upgrade)
+add_subdirectory (migrate)
 add_subdirectory (update)

@@ -30,7 +30,7 @@ struct argparse_main : public raptor_base
 {};
 struct argparse_search : public raptor_base
 {};
-struct argparse_upgrade : public raptor_base
+struct argparse_migrate : public raptor_base
 {};
 struct argparse_prepare : public raptor_base
 {};
@@ -97,7 +97,7 @@ TEST_F(argparse_main, no_subparser)
 {
     cli_test_result const result = execute_app("raptor", "foo");
     std::string const expected{"[Error] You specified an unknown subcommand! Available subcommands are: "
-                               "[build, inspect, layout, prepare, search, update, upgrade]. "
+                               "[build, inspect, layout, migrate, prepare, search, update]. "
                                "Use -h/--help for more information.\n"};
     EXPECT_EQ(result.out, std::string{});
     EXPECT_EQ(result.err, expected);
@@ -486,7 +486,7 @@ TEST_F(argparse_search, old_index)
                                                data("3.0.index"),
                                                "--output search.out");
     EXPECT_EQ(result.out, std::string{});
-    EXPECT_EQ(result.err, std::string{"[Error] Unsupported index version. Check raptor upgrade.\n"});
+    EXPECT_EQ(result.err, std::string{"[Error] Unsupported index version. Check raptor migrate.\n"});
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 
@@ -610,39 +610,81 @@ TEST_F(argparse_search, queries_unsupported_length)
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 
-TEST_F(argparse_upgrade, no_options)
+TEST_F(argparse_migrate, no_options)
 {
-    cli_test_result const result = execute_app("raptor", "upgrade");
-    std::string const expected{"Raptor-upgrade - Upgrades an index created with Raptor 3.0\n"
-                               "==========================================================\n"
-                               "    raptor upgrade --input <file> --output <file>\n"
+    cli_test_result const result = execute_app("raptor", "migrate");
+    std::string const expected{"Raptor-migrate - Migrates an index created with Raptor 3.0 to the current format\n"
+                               "================================================================================\n"
+                               "    raptor migrate --input <file> --output <file>\n"
                                "    Try -h or --help for more information.\n"};
     EXPECT_EQ(result.out, expected);
     EXPECT_EQ(result.err, std::string{});
     RAPTOR_ASSERT_ZERO_EXIT(result);
 }
 
-TEST_F(argparse_upgrade, input_missing)
+TEST_F(argparse_migrate, input_missing)
 {
     cli_test_result const result =
-        execute_app("raptor", "upgrade", "--input does_not_exist.index", "--output out.index");
+        execute_app("raptor", "migrate", "--input does_not_exist.index", "--output out.index");
     EXPECT_EQ(result.out, std::string{});
     EXPECT_EQ(result.err, std::string{"[Error] The file \"does_not_exist.index\" does not exist!\n"});
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 
-TEST_F(argparse_upgrade, ambiguous_index)
+TEST_F(argparse_migrate, ambiguous_index)
 {
     {
         std::ofstream monolithic_index{"raptor.index"};
         std::ofstream partitioned_index{"raptor.index_0"};
     }
 
-    cli_test_result const result = execute_app("raptor", "upgrade", "--input raptor.index", "--output out.index");
+    cli_test_result const result = execute_app("raptor", "migrate", "--input raptor.index", "--output out.index");
     EXPECT_EQ(result.out, std::string{});
     EXPECT_EQ(result.err,
               std::string{"[Error] Ambiguous index. Both monolithic (raptor.index) and partitioned index "
                           "(raptor.index_0) exist. Please rename the monolithic index.\n"});
+    RAPTOR_ASSERT_FAIL_EXIT(result);
+}
+
+// `raptor upgrade` is a hidden, deprecated alias of `raptor migrate`.
+TEST_F(argparse_migrate, upgrade_alias)
+{
+    std::string const warning{"[Warning] raptor upgrade has been renamed to raptor migrate. The old name will be "
+                              "removed in a future version of Raptor.\n"};
+    cli_test_result const migrate = execute_app("raptor", "migrate");
+    RAPTOR_ASSERT_ZERO_EXIT(migrate);
+
+    // The subcommand is the first argument that is neither an option nor the value of an option.
+    for (std::string_view const top_level_options : {"", "--version-check 0"})
+    {
+        cli_test_result const result = execute_app("raptor", top_level_options, "upgrade");
+        EXPECT_EQ(result.out, migrate.out) << top_level_options;
+        EXPECT_EQ(result.err, warning) << top_level_options;
+        RAPTOR_ASSERT_ZERO_EXIT(result);
+    }
+
+    // `--export-help` also takes the next argument as its value. It prints the help page of the top-level parser.
+    cli_test_result const result = execute_app("raptor", "--export-help html", "upgrade");
+    EXPECT_TRUE(result.out.starts_with("<!DOCTYPE html")) << result.out;
+    EXPECT_EQ(result.err, warning);
+    RAPTOR_ASSERT_ZERO_EXIT(result);
+}
+
+TEST_F(argparse_migrate, upgrade_alias_not_listed)
+{
+    cli_test_result const result = execute_app("raptor", "--help");
+    EXPECT_TRUE(result.out.contains("    - migrate\n")) << result.out;
+    EXPECT_FALSE(result.out.contains("upgrade")) << result.out;
+    EXPECT_EQ(result.err, std::string{});
+    RAPTOR_ASSERT_ZERO_EXIT(result);
+}
+
+// Only the subcommand is replaced.
+TEST_F(argparse_migrate, upgrade_as_value)
+{
+    cli_test_result const result = execute_app("raptor", "migrate", "--input upgrade", "--output out.index");
+    EXPECT_EQ(result.out, std::string{});
+    EXPECT_EQ(result.err, std::string{"[Error] The file \"upgrade\" does not exist!\n"});
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 

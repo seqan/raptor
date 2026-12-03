@@ -4,10 +4,10 @@
 
 cmake_minimum_required (VERSION 3.25...3.30)
 
-if (TARGET raptor::upgrade)
+if (TARGET raptor::migrate)
     return ()
 endif ()
 
-add_library ("raptor_upgrade" STATIC raptor_upgrade.cpp)
-target_link_libraries ("raptor_upgrade" PUBLIC "raptor::interface")
-add_library (raptor::upgrade ALIAS raptor_upgrade)
+add_library ("raptor_migrate" STATIC raptor_migrate.cpp)
+target_link_libraries ("raptor_migrate" PUBLIC "raptor::interface")
+add_library (raptor::migrate ALIAS raptor_migrate)

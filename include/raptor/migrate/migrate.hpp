@@ -3,22 +3,22 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 /*!\file
- * \brief Provides raptor::raptor_upgrade.
+ * \brief Provides raptor::raptor_migrate.
  * \author Enrico Seiler <enrico.seiler AT fu-berlin.de>
  */
 
 #pragma once
 
-#include <raptor/argument_parsing/upgrade_arguments.hpp>
+#include <raptor/argument_parsing/migrate_arguments.hpp>
 
 namespace raptor
 {
 
 /*!\brief Converts an index created with Raptor 3.0 into the current index format.
  * \details
- * Reads `arguments.index_file` (all parts of a partitioned index) and writes the upgraded index to
+ * Reads `arguments.index_file` (all parts of a partitioned index) and writes the migrated index to
  * `arguments.output_file`. Throws if the index is not a Raptor 3.0 index or if an output file already exists.
  */
-void raptor_upgrade(upgrade_arguments const & arguments);
+void raptor_migrate(migrate_arguments const & arguments);
 
 } // namespace raptor

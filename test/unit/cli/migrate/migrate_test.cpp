@@ -4,7 +4,7 @@
 
 #include <raptor/test/cli_test.hpp>
 
-/* The fixtures `test/data/upgrade/3.0.1.*` were written by Raptor 3.0.1. Do not regenerate them: they test the
+/* The fixtures `test/data/migrate/3.0.1.*` were written by Raptor 3.0.1. Do not regenerate them: they test the
  * format of Raptor 3.0, which no longer changes. All were built with `--kmer 19 --window 23 --threads 1`:
  * * `3.0.1.index`, `3.0.1.compressed.index` (`--compressed`), and `3.0.1.partitioned.index_{0,1,2,3}`
  *   (`--parts 4`), from a file listing bin1.fa, bin2.fa, bin3.fa, and bin4.fa.
@@ -26,7 +26,7 @@
  * of Raptor 3.0.0. They have the same format.
  */
 
-struct upgrade : public raptor_base
+struct migrate : public raptor_base
 {
     template <typename data_t>
     static raptor::raptor_index<data_t> load(std::filesystem::path const & path)
@@ -38,9 +38,9 @@ struct upgrade : public raptor_base
         return index;
     }
 
-    void run_upgrade(std::filesystem::path const & input, std::string_view const output)
+    void run_migrate(std::filesystem::path const & input, std::string_view const output)
     {
-        cli_test_result const result = execute_app("raptor", "upgrade", "--input", input, "--output", output);
+        cli_test_result const result = execute_app("raptor", "migrate", "--input", input, "--output", output);
         EXPECT_EQ(result.out, std::string{});
         EXPECT_EQ(result.err, std::string{});
         RAPTOR_ASSERT_ZERO_EXIT(result);
@@ -48,7 +48,7 @@ struct upgrade : public raptor_base
 
     void expect_error(std::filesystem::path const & input, std::string const & expected_error)
     {
-        cli_test_result const result = execute_app("raptor", "upgrade", "--input", input, "--output raptor.index");
+        cli_test_result const result = execute_app("raptor", "migrate", "--input", input, "--output raptor.index");
         EXPECT_EQ(result.out, std::string{});
         EXPECT_EQ(result.err, expected_error);
         RAPTOR_ASSERT_FAIL_EXIT(result);
@@ -91,9 +91,9 @@ struct upgrade : public raptor_base
     }
 };
 
-TEST_F(upgrade, ibf)
+TEST_F(migrate, ibf)
 {
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.1.index"), "raptor.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.index"), "raptor.index"));
 
     auto const index = load<raptor::index_structure::ibf>("raptor.index");
     EXPECT_FALSE(index.is_hibf());
@@ -110,18 +110,18 @@ TEST_F(upgrade, ibf)
 }
 
 // A compressed index is decompressed. The result is the same as for the uncompressed index.
-TEST_F(upgrade, ibf_compressed)
+TEST_F(migrate, ibf_compressed)
 {
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.1.index"), "uncompressed.index"));
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.1.compressed.index"), "compressed.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.index"), "uncompressed.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.compressed.index"), "compressed.index"));
 
     EXPECT_EQ(string_from_file("compressed.index", std::ios::binary),
               string_from_file("uncompressed.index", std::ios::binary));
 }
 
-TEST_F(upgrade, ibf_partitioned)
+TEST_F(migrate, ibf_partitioned)
 {
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.1.partitioned.index"), "raptor.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.partitioned.index"), "raptor.index"));
 
     EXPECT_FALSE(std::filesystem::exists("raptor.index"));
     for (size_t part = 0; part < 4u; ++part)
@@ -135,9 +135,9 @@ TEST_F(upgrade, ibf_partitioned)
     ASSERT_NO_FATAL_FAILURE(check_search("raptor.index", 1u));
 }
 
-TEST_F(upgrade, hibf)
+TEST_F(migrate, hibf)
 {
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.1.hibf"), "raptor.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.hibf"), "raptor.index"));
 
     auto const index = load<raptor::index_structure::hibf>("raptor.index");
     EXPECT_TRUE(index.is_hibf());
@@ -179,31 +179,31 @@ TEST_F(upgrade, hibf)
     ASSERT_NO_FATAL_FAILURE(check_search("raptor.index", 1u));
 }
 
-TEST_F(upgrade, hibf_compressed)
+TEST_F(migrate, hibf_compressed)
 {
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.1.hibf"), "uncompressed.index"));
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.1.compressed.hibf"), "compressed.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.hibf"), "uncompressed.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.compressed.hibf"), "compressed.index"));
 
     EXPECT_EQ(string_from_file("compressed.index", std::ios::binary),
               string_from_file("uncompressed.index", std::ios::binary));
 }
 
-TEST_F(upgrade, raptor_3_0_0)
+TEST_F(migrate, raptor_3_0_0)
 {
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.index"), "ibf.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.index"), "ibf.index"));
     ASSERT_NO_FATAL_FAILURE(check_search("ibf.index", 16u));
 
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.hibf"), "hibf.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.hibf"), "hibf.index"));
     ASSERT_NO_FATAL_FAILURE(check_search("hibf.index", 16u));
 
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.partitioned.index"), "partitioned.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.partitioned.index"), "partitioned.index"));
     ASSERT_NO_FATAL_FAILURE(check_search("partitioned.index", 32u));
 }
 
 // Raptor 3.0 did not reserve empty technical bins, hence there is no occupancy to update.
-TEST_F(upgrade, hibf_cannot_be_updated)
+TEST_F(migrate, hibf_cannot_be_updated)
 {
-    ASSERT_NO_FATAL_FAILURE(run_upgrade(data("3.0.1.hibf"), "raptor.index"));
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.hibf"), "raptor.index"));
 
     cli_test_result const result = execute_app("raptor",
                                                "update",
@@ -217,14 +217,29 @@ TEST_F(upgrade, hibf_cannot_be_updated)
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 
-TEST_F(upgrade, current_index)
+// `raptor upgrade` is a hidden, deprecated alias of `raptor migrate`.
+TEST_F(migrate, upgrade_alias)
+{
+    cli_test_result const result =
+        execute_app("raptor", "upgrade", "--input", data("3.0.1.hibf"), "--output", "raptor.index");
+    EXPECT_EQ(result.out, std::string{});
+    EXPECT_EQ(result.err,
+              std::string{"[Warning] raptor upgrade has been renamed to raptor migrate. The old name will be removed "
+                          "in a future version of Raptor.\n"});
+    RAPTOR_ASSERT_ZERO_EXIT(result);
+
+    ASSERT_NO_FATAL_FAILURE(run_migrate(data("3.0.1.hibf"), "migrated.index"));
+    EXPECT_EQ(string_from_file("raptor.index", std::ios::binary), string_from_file("migrated.index", std::ios::binary));
+}
+
+TEST_F(migrate, current_index)
 {
     std::filesystem::path const input = ibf_path(16u, 19u);
     expect_error(input,
-                 "[Error] Cannot upgrade \"" + input.string() + "\": The index already has the current format.\n");
+                 "[Error] Cannot migrate \"" + input.string() + "\": The index already has the current format.\n");
 }
 
-TEST_F(upgrade, raptor_2_index)
+TEST_F(migrate, raptor_2_index)
 {
     {
         std::ofstream file{"raptor_2.index", std::ios::binary};
@@ -233,11 +248,11 @@ TEST_F(upgrade, raptor_2_index)
     }
 
     expect_error("raptor_2.index",
-                 "[Error] Cannot upgrade \"raptor_2.index\": The index was created with Raptor 2.0. Upgrade it with "
+                 "[Error] Cannot migrate \"raptor_2.index\": The index was created with Raptor 2.0. Upgrade it with "
                  "raptor upgrade of Raptor 3.0.1 first.\n");
 }
 
-TEST_F(upgrade, truncated)
+TEST_F(migrate, truncated)
 {
     std::string const content = string_from_file(data("3.0.1.hibf"), std::ios::binary);
     {
@@ -246,10 +261,10 @@ TEST_F(upgrade, truncated)
     }
 
     expect_error("truncated.index",
-                 "[Error] Cannot upgrade \"truncated.index\": Not a valid Raptor 3.0 index (the file is truncated).\n");
+                 "[Error] Cannot migrate \"truncated.index\": Not a valid Raptor 3.0 index (the file is truncated).\n");
 }
 
-TEST_F(upgrade, trailing_data)
+TEST_F(migrate, trailing_data)
 {
     {
         std::ofstream file{"trailing.index", std::ios::binary};
@@ -257,12 +272,12 @@ TEST_F(upgrade, trailing_data)
     }
 
     expect_error("trailing.index",
-                 "[Error] Cannot upgrade \"trailing.index\": Not a valid Raptor 3.0 index (unexpected data after the "
+                 "[Error] Cannot migrate \"trailing.index\": Not a valid Raptor 3.0 index (unexpected data after the "
                  "end of the index).\n");
 }
 
-// A part that fails to upgrade removes the parts written so far.
-TEST_F(upgrade, partitioned_truncated_part)
+// A part that fails to migrate removes the parts written so far.
+TEST_F(migrate, partitioned_truncated_part)
 {
     for (size_t part = 0; part < 3u; ++part)
     {
@@ -276,10 +291,10 @@ TEST_F(upgrade, partitioned_truncated_part)
     }
 
     expect_error("input.index",
-                 "[Error] Cannot upgrade \"input.index_3\": Not a valid Raptor 3.0 index (the file is truncated).\n");
+                 "[Error] Cannot migrate \"input.index_3\": Not a valid Raptor 3.0 index (the file is truncated).\n");
 }
 
-TEST_F(upgrade, partitioned_missing_part)
+TEST_F(migrate, partitioned_missing_part)
 {
     for (size_t part = 0; part < 3u; ++part)
     {
@@ -290,7 +305,7 @@ TEST_F(upgrade, partitioned_missing_part)
     expect_error("input.index", "[Error] The file \"input.index_3\" does not exist!\n");
 }
 
-TEST_F(upgrade, partitioned_part_as_input)
+TEST_F(migrate, partitioned_part_as_input)
 {
     std::filesystem::path const input = data("3.0.1.partitioned.index_0");
     expect_error(input,
@@ -299,14 +314,14 @@ TEST_F(upgrade, partitioned_part_as_input)
                        "_<number>.\n");
 }
 
-TEST_F(upgrade, output_exists)
+TEST_F(migrate, output_exists)
 {
     {
         std::ofstream file{"raptor.index"};
     }
 
     cli_test_result const result =
-        execute_app("raptor", "upgrade", "--input", data("3.0.1.index"), "--output raptor.index");
+        execute_app("raptor", "migrate", "--input", data("3.0.1.index"), "--output raptor.index");
     EXPECT_EQ(result.out, std::string{});
     std::string const expected{"[Error] Validation failed for option --output: The file \"raptor.index\" already "
                                "exists!\n"};
@@ -314,14 +329,14 @@ TEST_F(upgrade, output_exists)
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 
-TEST_F(upgrade, partitioned_output_exists)
+TEST_F(migrate, partitioned_output_exists)
 {
     {
         std::ofstream file{"raptor.index_2"};
     }
 
     cli_test_result const result =
-        execute_app("raptor", "upgrade", "--input", data("3.0.1.partitioned.index"), "--output raptor.index");
+        execute_app("raptor", "migrate", "--input", data("3.0.1.partitioned.index"), "--output raptor.index");
     EXPECT_EQ(result.out, std::string{});
     EXPECT_EQ(result.err, std::string{"[Error] The output file \"raptor.index_2\" already exists.\n"});
     RAPTOR_ASSERT_FAIL_EXIT(result);

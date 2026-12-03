@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 /*!\file
- * \brief Provides raptor::upgrade_arguments.
+ * \brief Provides raptor::migrate_arguments.
  * \author Enrico Seiler <enrico.seiler AT fu-berlin.de>
  */
 
@@ -14,11 +14,11 @@
 namespace raptor
 {
 
-struct upgrade_arguments
+struct migrate_arguments
 {
-    //!\brief The index to upgrade. For a partitioned index, the path without the `_<part>` suffix.
+    //!\brief The index to migrate. For a partitioned index, the path without the `_<part>` suffix.
     std::filesystem::path index_file{};
-    //!\brief The upgraded index. For a partitioned index, the parts are written to `<output_file>_<part>`.
+    //!\brief The migrated index. For a partitioned index, the parts are written to `<output_file>_<part>`.
     std::filesystem::path output_file{};
 
     // Determined by the parser, not set on the command line.

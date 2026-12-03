@@ -4,4 +4,4 @@
 
 cmake_minimum_required (VERSION 3.25...3.30)
 
-raptor_add_unit_test (upgrade_test.cpp)
+raptor_add_unit_test (migrate_test.cpp)

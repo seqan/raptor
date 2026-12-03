@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 /*!\file
- * \brief Implements raptor::raptor_upgrade.
+ * \brief Implements raptor::raptor_migrate.
  * \author Enrico Seiler <enrico.seiler AT fu-berlin.de>
  */
 
@@ -26,8 +26,8 @@
 
 #include <raptor/build/store_index.hpp>
 #include <raptor/index.hpp>
+#include <raptor/migrate/migrate.hpp>
 #include <raptor/strong_types.hpp>
-#include <raptor/upgrade/upgrade.hpp>
 
 #include "raptor_3_0_index.hpp"
 
@@ -87,7 +87,7 @@ std::vector<std::vector<std::string>> split_user_bins(std::vector<std::vector<st
     return result;
 }
 
-/*!\brief The configuration stored with an upgraded HIBF.
+/*!\brief The configuration stored with a migrated HIBF.
  * \details
  * A Raptor 3.0 index does not contain the layout parameters. They are reconstructed where the index determines them:
  * * `tmax`: The layout of Raptor 3.0 gives the top-level IBF exactly `tmax` technical bins, and no IBF has more.
@@ -115,12 +115,12 @@ seqan::hibf::config make_config(raptor_3_0::index_parameters const & parameters,
     return config;
 }
 
-/*!\brief Upgrades one file of a Raptor 3.0 index.
+/*!\brief Migrates one file of a Raptor 3.0 index.
  * \param[in] input The file to read.
  * \param[in] output The file to write.
  * \param[in] parts The number of parts of the index, as stored in its first part.
  */
-void upgrade_file(std::filesystem::path const & input, std::filesystem::path const & output, uint8_t const parts)
+void migrate_file(std::filesystem::path const & input, std::filesystem::path const & output, uint8_t const parts)
 {
     raptor_3_0::index_reader reader{input};
     check_version(reader.read_version());
@@ -183,18 +183,18 @@ void with_context(std::filesystem::path const & input, fn_t && fn)
     }
     catch (cereal::Exception const & e) // E.g., the file is truncated.
     {
-        throw std::runtime_error{"Cannot upgrade " + quoted(input) + ": "
+        throw std::runtime_error{"Cannot migrate " + quoted(input) + ": "
                                  + raptor_3_0::malformed_index{e.what()}.what()};
     }
     catch (std::exception const & e)
     {
-        throw std::runtime_error{"Cannot upgrade " + quoted(input) + ": " + e.what()};
+        throw std::runtime_error{"Cannot migrate " + quoted(input) + ": " + e.what()};
     }
 }
 
 } // namespace
 
-void raptor_upgrade(upgrade_arguments const & arguments)
+void raptor_migrate(migrate_arguments const & arguments)
 {
     // The first part determines the number of parts.
     std::filesystem::path const first_input = part_path(arguments.index_file, 0u, arguments.is_partitioned);
@@ -208,7 +208,7 @@ void raptor_upgrade(upgrade_arguments const & arguments)
                  });
 
     if (parts == 0u)
-        throw std::runtime_error{"Cannot upgrade " + quoted(first_input) + ": "
+        throw std::runtime_error{"Cannot migrate " + quoted(first_input) + ": "
                                  + raptor_3_0::malformed_index{"the index has no parts"}.what()};
     if (!arguments.is_partitioned && parts > 1u)
         throw sharg::validation_error{quoted(arguments.index_file)
@@ -227,7 +227,7 @@ void raptor_upgrade(upgrade_arguments const & arguments)
             throw sharg::validation_error{"The output file " + quoted(output) + " already exists."};
     }
 
-    // Remove the output of an unsuccessful upgrade. The output files did not exist before.
+    // Remove the output of an unsuccessful migration. The output files did not exist before.
     std::vector<std::filesystem::path> outputs{};
     try
     {
@@ -239,7 +239,7 @@ void raptor_upgrade(upgrade_arguments const & arguments)
             with_context(input,
                          [&]()
                          {
-                             upgrade_file(input, output, parts);
+                             migrate_file(input, output, parts);
                          });
         }
     }

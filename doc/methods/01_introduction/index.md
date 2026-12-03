@@ -95,7 +95,7 @@ raptor layout --help
 raptor build --help
 raptor prepare --help
 raptor search --help
-raptor upgrade --help
+raptor migrate --help
 ```
 
 ## Preprocessing the input
@@ -130,5 +130,6 @@ This will create `n` files, each representing one part of the index. This will r
 of `raptor build` and `raptor search` by roughly `n`, since there will only be one part in memory at any given
 time. `raptor search` will automatically detect the parts, and does not need any special parameters.
 
-## Upgrading the index
-An index created with Raptor 3.0 can be upgraded by running `raptor upgrade`, see \ref usage_upgrade.
+## Migrating the index
+An index created with Raptor 3.0 can be migrated to the current format by running `raptor migrate`, see
+\ref usage_migrate.

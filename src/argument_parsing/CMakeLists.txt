@@ -13,13 +13,13 @@ add_library ("raptor_argument_parsing" STATIC
              build_parsing.cpp
              compute_bin_size.cpp
              inspect_parsing.cpp
+             migrate_parsing.cpp
              parse_bin_path.cpp
              prepare_parsing.cpp
              search_arguments.cpp
              search_parsing.cpp
              update_arguments.cpp
              update_parsing.cpp
-             upgrade_parsing.cpp
 )
 
 set_source_files_properties (search_parsing.cpp

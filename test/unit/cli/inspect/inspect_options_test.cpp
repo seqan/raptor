@@ -49,7 +49,7 @@ TEST_F(inspect_options, old_index)
 {
     cli_test_result const result = execute_app("raptor", "inspect", "--index", data("3.0.index"));
     EXPECT_EQ(result.out, std::string{});
-    EXPECT_EQ(result.err, std::string{"[Error] Unsupported index version. Check raptor upgrade.\n"});
+    EXPECT_EQ(result.err, std::string{"[Error] Unsupported index version. Check raptor migrate.\n"});
     RAPTOR_ASSERT_FAIL_EXIT(result);
 }
 
@@ -104,7 +104,7 @@ TEST_F(inspect_options, no_output_on_error)
     cli_test_result const result =
         execute_app("raptor", "inspect", "--index not_an_index.index", "--output metadata.txt");
     EXPECT_EQ(result.out, std::string{});
-    EXPECT_EQ(result.err, std::string{"[Error] Unsupported index version. Check raptor upgrade.\n"});
+    EXPECT_EQ(result.err, std::string{"[Error] Unsupported index version. Check raptor migrate.\n"});
     RAPTOR_ASSERT_FAIL_EXIT(result);
     EXPECT_FALSE(std::filesystem::exists("metadata.txt"));
 }

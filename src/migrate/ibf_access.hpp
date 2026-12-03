@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 /*!\file
- * \brief Provides seqan::hibf::inspector, which gives `raptor upgrade` access to the bits of an IBF.
+ * \brief Provides seqan::hibf::inspector, which gives `raptor migrate` access to the bits of an IBF.
  * \author Enrico Seiler <enrico.seiler AT fu-berlin.de>
  */
 
@@ -23,10 +23,10 @@ namespace seqan::hibf
 /*!\brief Access to the private members of seqan::hibf::interleaved_bloom_filter.
  * \details
  * seqan::hibf::interleaved_bloom_filter declares `seqan::hibf::inspector` a friend, but leaves its definition to the
- * tool that needs it (hibf's own `util/inspect` defines another one). `raptor upgrade` needs to fill an IBF with the
+ * tool that needs it (hibf's own `util/inspect` defines another one). `raptor migrate` needs to fill an IBF with the
  * bits of an IBF from an older index format, for which hibf has no public interface.
  *
- * There must be only one definition of this struct in Raptor; include this header only in `src/upgrade`.
+ * There must be only one definition of this struct in Raptor; include this header only in `src/migrate`.
  */
 struct inspector
 {

@@ -100,7 +100,7 @@ public:
         was_resized_(ibf_.ibf_vector.size())
     {}
 
-    //!\brief Wraps an existing IBF, e.g. one converted by `raptor upgrade`.
+    //!\brief Wraps an existing IBF, e.g. one converted by `raptor migrate`.
     explicit raptor_index(window const window_size,
                           seqan3::shape const shape,
                           uint8_t const parts,
@@ -269,7 +269,7 @@ public:
         }
         else
         {
-            throw sharg::parser_error{"Unsupported index version. Check raptor upgrade."}; // GCOVR_EXCL_LINE
+            throw sharg::parser_error{"Unsupported index version. Check raptor migrate."}; // GCOVR_EXCL_LINE
         }
     }
 
@@ -312,7 +312,7 @@ public:
         }
         else
         {
-            throw sharg::parser_error{"Unsupported index version. Check raptor upgrade."}; // GCOVR_EXCL_LINE
+            throw sharg::parser_error{"Unsupported index version. Check raptor migrate."}; // GCOVR_EXCL_LINE
         }
     }
     //!\endcond
